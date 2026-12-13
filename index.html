@@ -52,7 +52,7 @@
 .slots,.positions{display:grid;grid-template-columns:1fr 1fr;gap:7px}.tm{border-radius:12px;padding:10px;display:flex;align-items:center;gap:8px;flex:1;text-align:left;min-width:0}.tm b,.tm small{display:block}.tm small{color:inherit;font-size:12px;font-weight:550}.tm b{font-size:15px;white-space:nowrap;letter-spacing:-.035em}
 .miniPic{width:41px;height:41px;object-fit:contain;flex:none}.tm.mini{padding:6px;gap:4px;border-radius:9px}.tm.mini .miniPic{width:28px;height:28px}.tm.mini b{font-size:11px}.tm.mini small{font-size:10px}.violet{background:#edf2ff;color:#2142af}.peach{background:#fff0d6;color:#805000}.ocean{background:#dbf5ee;color:#076356}.unknown{display:grid;place-items:center;font-size:13px;color:#788594}
 .detailHead{display:flex;align-items:center;gap:28px;padding:18px 32px;background:linear-gradient(115deg,#e0eafe,#fff 60%)}.face{width:132px;height:132px;object-fit:contain;filter:drop-shadow(0 6px 5px #2136591c)}
-.formFull{color:#4a5d87;font-size:15px}.variants{display:flex;gap:7px;overflow-x:auto;padding:12px 0 0;scrollbar-width:thin}.variants button{flex:none}
+.formFull{color:#4a5d87;font-size:15px}.detailPage>*,.detailBody>*,.detailHead>*{min-width:0}.variants{display:flex;gap:7px;flex-wrap:wrap;padding:12px 0 0}.variants button{flex:none}
 .detailBody{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}.posChoice{border:2px solid transparent;padding:2px;border-radius:15px}.posChoice.isHere{border-color:var(--blue)}
 .friend{width:100%;text-align:left;justify-content:flex-start;background:#f6f8fc;border:2px solid transparent;border-radius:16px;padding:8px 14px;gap:16px}.friend.picked{border-color:var(--blue);background:#eef4ff}.friendPic{width:54px;height:54px;object-fit:contain}.friend span{display:grid;gap:2px}.friendName b{font-size:16px}.edge{margin-left:auto;text-align:right;font-size:15px}.better{color:#006452}.worse{color:#a33a19}.edge small{color:inherit}.moveList{display:grid;gap:9px;font-size:14px}.moveList .between{border-top:1px solid #e3e9f2;padding:9px 0}.moveList .between b{flex:1;min-width:0}.moveList .num{white-space:nowrap}.lineup button{flex:1;white-space:nowrap;padding-left:8px;padding-right:8px}
 .guess{width:166px;height:166px;object-fit:contain;justify-self:center}.ques{text-align:center}.ques .tip{text-align:left}.gAnswers{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.gChoice{display:grid;justify-items:center;background:#f4f7fd;border:2px solid var(--border);border-radius:16px;padding:12px 3px;font-size:14px}.gChoice.rightOne{background:#e3fff3;border-color:#14a678}.gChoice.mistaken{background:#fff3e7;border-color:#de9632}
@@ -280,6 +280,10 @@ function badges(o){return o.types.map(z=>'<span class="tb t-'+z+'">'+names[z]+'<
 const tint=['violet','peach','ocean'];
 const lastTag=o=>['スーパー・メガ版','圏外の参考試算','参加未確認・仮定','対戦評価なし'][o.ref];
 let guideMode='list',needle='',scope='main',target='any',limit=30,selected='',slot='lead',us=1,opp=1,gain=0,active=0,held=[],savedY=0,study=null;
+function linkedMatchup(){
+ let id=location.hash.slice(1);if(!Object.hasOwn(byMon,id))return false;
+ if(modal.open)modal.close();view='dex';target='any';guideClick('g-open',id);return true
+}
 const positions=['初手','相手交代'];
 function ensureBook(){if(!state.book)state.book={stars:[],results:{}};return state.book}
 const starred=id=>ensureBook().stars.includes(id);
@@ -329,7 +333,7 @@ function turnInfo(fast,charge){
  return [n,n2]
 }
 const tips={
- melmetal:'ばくれつパンチを警戒。相手が先にためていたり、盾がこちら１枚・相手２枚だと、マッギョでも厳しい。じしんが点灯した時は最後の盾を使う候補。相手が飛行へ逃げられるかも見る。',
+ melmetal:'等しい盾ならマッギョで追い、ミミッキュを裏に温存。ばくれつパンチはマッギョの弱点。盾が１枚ずつなら優勢だが、こちら１枚・相手２枚では劣勢。じしんを撃つために最後の盾を使う価値があるか、相手の控えも見て決める。',
  gastrodon:'マッギョはどろかけに弱い。初手はヤルキモノで削る。相手が交代で出したらミミッキュで追う。トリトドンが赤で引いた時も、ミミッキュを残す価値がある。',
  wigglytuff:'ヤルキモノでかわらわりを重ねる。裏に地面が見えたら、ミミッキュを「あまえる」で削らせない。プクリンが戻った場面は、マッギョに替える余地を探す。',
  cramorant:'ヤルキモノのいわなだれを先に狙う。なみのりとダイビングでは展開が違う。水技が見えるまでマッギョを出し急がない。',
@@ -376,6 +380,7 @@ function detailsBody(){
  const o=byMon[selected],base=o[slot],candidates=[0,1,2].filter(j=>!held.includes(j)).sort((x,y)=>tally(get(o,y))-tally(get(o,x))),top=candidates[0];
  const prefs=us===1&&opp===1&&!gain&&!held.length;
  const val=j=>tally(get(o,j)),want=prefs?base:held.includes(base)||val(top)-val(base)>65||val(base)<500&&val(top)>500?top:base;
+ if(held.includes(active))active=want;
  const j=active,chart=k=>edge(val(k));
  const delta=tally(get(o,j,us,opp,1))-tally(get(o,j,us,opp,0));
  const cert=o.ref===1?'ランキング外の参考試算。仮の技構成で比較。CP1500以下の個体を実際に用意できるか、出場できるかは未確認。':o.ref===2?'出場や実装を確認できない姿。技と個体を仮定した対面で、実戦候補には含めていません。':'';
@@ -405,10 +410,19 @@ function gBegin(){
  if(!pool.length)return toast('基本表の相手に切り替えてください');
  let N=Math.min(5,pool.length),book=GG(),rand=()=>Math.random();
  let ranked=pool.map(o=>[o,rand()+(book[o.id]?.miss?4:book[o.id]?0:2)+(o.rank<=50?.4:0)]).sort((a,b)=>b[1]-a[1]);
- let arr=ranked.slice(0,N).map(([o],j)=>({o,kind:target!=='any'?slot:(j%2?'follow':'lead')}));
+ const chooseKind=(o,j)=>{
+  if(target!=='any')return slot;
+  const last=book[o.id]||{};
+  if(last.follow===false&&last.lead!==false)return 'follow';
+  if(last.lead===false&&last.follow!==false)return 'lead';
+  if(last.follow===undefined&&last.lead===true)return 'follow';
+  if(last.lead===undefined&&last.follow===true)return 'lead';
+  return j%2?'follow':'lead'
+ };
+ let arr=ranked.slice(0,N).map(([o],j)=>({o,kind:chooseKind(o,j)}));
  if(scope==='main'&&!needle&&target==='any'&&N===5){
   const pr=ranked.find(([o])=>o.lead!==o.follow&&o.rank<=170&&!arr.some(r=>r.o===o));
-  if(pr&&arr.length===5){arr[1]={o:pr[0],kind:'follow'};arr[4]={o:pr[0],kind:'lead'}}
+  if(pr&&arr.length===5&&!arr.some(r=>book[r.o.id]?.miss)){arr[1]={o:pr[0],kind:'follow'};arr[4]={o:pr[0],kind:'lead'}}
  }
  study={arr,i:0,points:0,logs:[],picked:null};guideMode='study';render()
 }
@@ -424,9 +438,10 @@ function guideClick(op,p){
  const o=byMon[selected];
  switch(op){
  case 'g-open':case 'g-form':
+  if(media.public&&location.protocol==='https:'&&Object.hasOwn(byMon,p))history.replaceState(null,'','#'+p);
   if(op==='g-open'){savedY=window.scrollY;us=opp=1;held=[];gain=0;if(target==='any')slot='lead'}
   selected=p;guideMode='detail';active=byMon[p][slot]??0;render();return;
- case 'g-back':guideMode='list';study=null;render();window.scrollTo(0,savedY);return;
+ case 'g-back':if(media.public&&location.hash)history.replaceState(null,'',location.pathname+location.search);guideMode='list';study=null;render();window.scrollTo(0,savedY);return;
  case 'g-clear':needle='';scope='main';target='any';limit=30;dexView();$('#lookup').focus();return;
  case 'g-scope':scope=p;limit=30;dexView();return;
  case 'g-more':limit+=30;fill();return;
@@ -441,7 +456,7 @@ function guideClick(op,p){
  case 'g-us':us=+p;break;
  case 'g-opp':opp=+p;break;
  case 'g-boost':gain=+p;break;
- case 'g-pick':active=+p;break;
+ case 'g-pick':if(held.includes(+p))return toast('比較に戻すには、上の除外を解除してください');active=+p;break;
  case 'g-reset':us=opp=1;gain=0;held=[];active=o[slot];break;
  case 'g-study':us=opp=1;gain=0;held=[];gBegin();return;
  case 'g-answer':{
@@ -702,7 +717,7 @@ function decide(code,param){
  let q=current(),s=state.session;
  if(code.startsWith('g-'))return guideClick(code,param);
  switch(code){
- case 'nav':if(view==='dex'&&param==='dex')guideMode='list';if(modal.open)modal.close();if(view!=='play'&&param==='play'&&s.stage==='move')s.clock=null;view=param;render();break;
+ case 'nav':if(media.public&&location.hash)history.replaceState(null,'',location.pathname+location.search);if(view==='dex'&&param==='dex')guideMode='list';if(modal.open)modal.close();if(view!=='play'&&param==='play'&&s.stage==='move')s.clock=null;view=param;render();break;
  case 'guide':guide();break;
  case 'close':modal.close();break;
  case 'sessionMenu':sessionMenu();break;
@@ -746,8 +761,9 @@ modal.addEventListener('close',()=>{if(modal.open)return;if(after&&current())set
 document.addEventListener('visibilitychange',()=>{if(document.hidden){stopMovie();pauseStart=Date.now();if(seq.length)paint()}else if(pauseStart&&state.session?.clock){state.session.clock+=Date.now()-pauseStart;pauseStart=0}});
 document.addEventListener('keydown',e=>{if(modal.open||view!=='play'||e.repeat||!current())return;let n=['a','b'].indexOf(e.key.toLowerCase());if(n>=0)document.querySelectorAll('.choice')[n]?.click()});
 if(state.session?.stage==='move')state.session.clock=null;
-render(true);persist();
-if(media.public)restoreFrames();
+if(!(media.public&&linkedMatchup()))render(true);
+persist();
+if(media.public){restoreFrames();window.addEventListener('hashchange',linkedMatchup)}
 function paceText(rate,remaining){
  if(!rate)return 'レートが表示されたら、実戦の記録に入力してください。';
  if(rate>=3000)return '記録したレートは3000以上です。直近の実戦を振り返れます。';
